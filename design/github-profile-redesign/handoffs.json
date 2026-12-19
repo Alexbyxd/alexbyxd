@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "01-tiling-workspace.html",
+  "handoffs": {
+    "01-tiling-workspace.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-19T23:55:01.621Z",
+      "startedAt": "2026-12-19T23:56:29.884Z",
+      "implementedAt": null,
+      "note": "Implementando el artboard completo como paneles SVG del perfil (tmux status, hero, fastfetch, stack, signals, socials) + README."
+    }
+  }
+}
