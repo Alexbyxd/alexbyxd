@@ -313,18 +313,21 @@ def _ring(m, cx, cy, rx, ry, thick):
                 m[y][x] = 1
 
 
-def _line(m, x0, y0, x1, y1):
+def _line(m, x0, y0, x1, y1, t=0):
     steps = math.ceil(math.hypot(x1 - x0, y1 - y0) * 2) or 1
     for s in range(steps + 1):
         x = round(x0 + (x1 - x0) * s / steps)
         y = round(y0 + (y1 - y0) * s / steps)
-        if 0 <= y < GH and 0 <= x < GW:
-            m[y][x] = 1
+        for dy in range(-t, t + 1):
+            for dx in range(-t, t + 1):
+                yy, xx = y + dy, x + dx
+                if 0 <= yy < GH and 0 <= xx < GW:
+                    m[yy][xx] = 1
 
 
-def _polyline(m, pts):
+def _polyline(m, pts, t=0):
     for i in range(len(pts) - 1):
-        _line(m, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])
+        _line(m, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], t=t)
 
 
 def _fill_poly(m, pts):
@@ -359,23 +362,30 @@ def _logo_docker(m):
 
 
 def _logo_nestjs(m):
-    _polyline(m, [(23, 1), (36, 5), (36, 13), (23, 17), (10, 13), (10, 5), (23, 1)])
-    _polyline(m, [(23, 5), (31, 7.5), (31, 12), (23, 14.5), (15, 12), (15, 7.5), (23, 5)])
-    _line(m, 23, 5, 23, 14.5)
+    _polyline(m, [(23, 0), (37, 5), (37, 13), (23, 18), (9, 13), (9, 5), (23, 0)])
+    _polyline(m, [(23, 4), (32, 7), (32, 12), (23, 15), (14, 12), (14, 7), (23, 4)])
+    _line(m, 23, 4, 23, 15, t=1)
+    _line(m, 17, 13, 29, 6)
 
 
 def _logo_laravel(m):
-    _polyline(m, [(13, 5), (27, 5), (27, 15), (13, 15), (13, 5)])
-    _polyline(m, [(19, 1), (33, 1), (33, 11), (19, 11), (19, 1)])
-    _line(m, 13, 5, 19, 1)
-    _line(m, 27, 5, 33, 1)
-    _line(m, 27, 15, 33, 11)
-    _line(m, 13, 15, 19, 11)
+    _polyline(m, [(11, 5), (28, 5), (28, 15), (11, 15), (11, 5)])
+    _polyline(m, [(19, 0), (35, 0), (35, 11), (19, 11), (19, 0)])
+    _line(m, 11, 5, 19, 0)
+    _line(m, 28, 5, 35, 0)
+    _line(m, 28, 15, 35, 11)
+    _line(m, 11, 15, 19, 11)
+    _line(m, 11, 6, 28, 6)
+    _line(m, 12, 15, 28, 15)
+    _line(m, 19, 1, 35, 1)
+    _line(m, 19, 11, 28, 5)
+    _line(m, 28, 11, 35, 11)
 
 
 def _logo_flutter(m):
-    _fill_poly(m, [(26, 1), (33, 1), (19, 15), (12, 15)])
-    _fill_poly(m, [(30, 11), (37, 11), (29.5, 19), (22.5, 19)])
+    _fill_poly(m, [(26, 1), (34, 1), (20, 15), (12, 15)])
+    _fill_poly(m, [(31, 10), (39, 10), (31, 18), (23, 18)])
+    _fill_poly(m, [(33, 15), (41, 15), (41, 17), (38, 19), (29, 19)])
 
 
 HERO_LOGOS = (
@@ -396,30 +406,56 @@ def logo_cellsets() -> list[list[tuple[int, int]]]:
     return sets
 
 
-def hero_particles() -> str:
-    """170 ASCII particles that glide between the five logo silhouettes (SMIL).
+HERO_HOLD = 0.76  # share of each logo slot spent resting on the logo
+DENSE_PARTICLE_CHARS = (("@", 0.24), ("%", 0.42), ("#", 0.82), ("+", 0.94), ("*", 1.0))
 
-    Base markup is the next.js logo (logo 0); the SMIL animation adds the
-    relative translate offsets of the following logos and loops.
+
+def particle_char(r: float) -> str:
+    """Weighted glyph ramp: dense symbols so the logo silhouette reads solid."""
+    for ch, ceiling in DENSE_PARTICLE_CHARS:
+        if r < ceiling:
+            return ch
+    return "*"
+
+
+def logo_targets(i: int) -> list[tuple[int, int]]:
+    """One grid cell per logo for particle i: exact cell, no jitter.
+
+    A row-major subsample spreads the 170 particles over the whole silhouette
+    of every logo (each mask keeps at least NPART cells), so the glyph grid
+    reads as the logo itself instead of a fuzzy cloud.
     """
-    sets = logo_cellsets()
+    targets: list[tuple[int, int]] = []
+    for cells in logo_cellsets():
+        if len(cells) >= NPART:
+            targets.append(cells[(i * len(cells)) // NPART])
+        else:  # pragma: no cover - masks are kept >= NPART cells
+            targets.append(cells[i % len(cells)])
+    return targets
+
+
+def hero_particles() -> str:
+    """170 ASCII glyphs that spell each tech logo and glide between them.
+
+    Base markup spells the next.js logo (logo 0); the SMIL animation adds the
+    relative translate offsets of the following logos, holding ~3.9s per logo
+    with a ~1.3s morph between them.
+    """
     rng = LCG(170170)
     key_times: list[str] = []
-    for k in range(5):
+    for k in range(len(HERO_LOGOS)):
         key_times.append(f"{k / 5:g}")
-        key_times.append(f"{(k + 0.7) / 5:g}")
+        key_times.append(f"{(k + HERO_HOLD) / 5:g}")
     key_times.append("1")
     kt = ";".join(key_times)
 
     out: list[str] = []
     for i in range(NPART):
-        ch = PARTICLE_CHARS[int(rng.next() * len(PARTICLE_CHARS))]
-        targets: list[tuple[float, float]] = []
-        for li, cells in enumerate(sets):
-            cx, cy = cells[i % len(cells)]
-            jx = math.sin(i * 12.9898 + li * 3.1) * 0.55
-            jy = math.sin(i * 78.233 + li * 1.7) * 0.55
-            targets.append((FIELD_X + (cx + jx) * P_COL_W, FIELD_Y0 + (cy + jy) * P_ROW_H))
+        ch = particle_char(rng.next())
+        targets = [
+            (FIELD_X + cx * P_COL_W, FIELD_Y0 + cy * P_ROW_H)
+            for cx, cy in logo_targets(i)
+        ]
         bx, by = targets[0]
         values: list[str] = []
         for k in range(5):
@@ -432,6 +468,28 @@ def hero_particles() -> str:
             f'repeatCount="indefinite" keyTimes="{kt}" values="{";".join(values)}"/>'
             + T(bx, by, ch, fill=fill, size=11)
             + "</g>"
+        )
+    return "\n".join(out)
+
+
+def hero_morph_labels() -> str:
+    """One `morph → <logo>` caption per slot, switched with SMIL opacity."""
+    out: list[str] = []
+    n = len(HERO_LOGOS)
+    key_times = ";".join(f"{k / n:g}" for k in range(n))
+    for j, (name, _) in enumerate(HERO_LOGOS):
+        values = ";".join("1" if k == j else "0" for k in range(n))
+        anim = (
+            f'<animate attributeName="opacity" values="{values}" keyTimes="{key_times}" '
+            f'dur="30s" calcMode="discrete" repeatCount="indefinite"/>'
+        )
+        out.append(
+            "  "
+            + T(
+                26, 366, f"morph → {name}" + anim,
+                fill=HOT, size=9.5, spacing=".08em", cls="mono up", raw=True,
+                extra=f'opacity="{1 if j == 0 else 0}"',
+            )
         )
     return "\n".join(out)
 
@@ -531,9 +589,7 @@ def render_hero() -> str:
         + hero_particles()
         + "\n  </g>"
     )
-    body.append(
-        "  " + T(26, 366, "morph → next.js", fill=HOT, size=9.5, spacing=".08em", cls="mono up")
-    )
+    body.append(hero_morph_labels())
     body.append(
         "  " + T(372, 366, "particles 170 · tech morph", fill=DIM, size=9.5, spacing=".08em",
                  anchor="end", cls="mono up")

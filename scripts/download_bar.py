@@ -78,12 +78,12 @@ class BarRow:
 
 # Six stack groups, each with its own duration, delay and transfer speed.
 DEFAULT_ROWS: tuple[BarRow, ...] = (
-    BarRow("frontend_ui", "installed", "18.4 MB/s", 2.40, 0.00),
-    BarRow("backend_engines", "installed", "22.1 MB/s", 2.95, 0.28),
-    BarRow("mobile_apps", "installed", "14.8 MB/s", 2.15, 0.56),
-    BarRow("data_storage", "installed", "31.6 MB/s", 3.35, 0.84),
-    BarRow("containers_ci", "installed", "27.3 MB/s", 2.65, 1.12),
-    BarRow("learning_cloud", "learning", "11.2 MB/s", 3.80, 1.40),
+    BarRow("frontend_ui", "installed", "18.4 MB/s", 3.80, 0.00),
+    BarRow("backend_engines", "installed", "22.1 MB/s", 4.60, 0.45),
+    BarRow("mobile_apps", "installed", "14.8 MB/s", 3.40, 0.90),
+    BarRow("data_storage", "installed", "31.6 MB/s", 5.20, 1.35),
+    BarRow("containers_ci", "installed", "27.3 MB/s", 4.20, 1.80),
+    BarRow("learning_cloud", "learning", "11.2 MB/s", 6.00, 2.25),
 )
 
 DEFAULT_OUTPUT = Path(__file__).resolve().parent.parent / "assets" / "stack-downloads.svg"

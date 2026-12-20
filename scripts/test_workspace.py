@@ -491,6 +491,59 @@ class MotionTest(unittest.TestCase):
                 self.assertLessEqual(by1, y0 + h + 1)
 
 
+class HeroLogoGridTest(unittest.TestCase):
+    def setUp(self):
+        self.raw = (ASSETS / "ws-hero.svg").read_text(encoding="utf-8")
+        self.root = ET.fromstring(self.raw)
+        self.field = next(
+            g for g in self.root.iter(f"{SVG}g")
+            if g.get("clip-path") == "url(#hero-field)"
+        )
+        self.glyphs = list(self.field.iter(f"{SVG}text"))
+
+    def test_each_logo_mask_covers_one_exact_cell_per_particle(self):
+        sets = workspace.logo_cellsets()
+        self.assertEqual(
+            [name for name, _ in workspace.HERO_LOGOS],
+            ["next.js", "docker", "nest.js", "laravel", "flutter"],
+        )
+        self.assertEqual(len(sets), len(workspace.HERO_LOGOS))
+        for li, cells in enumerate(sets):
+            with self.subTest(logo=workspace.HERO_LOGOS[li][0]):
+                self.assertGreaterEqual(len(cells), workspace.NPART)
+                chosen = [workspace.logo_targets(i)[li] for i in range(workspace.NPART)]
+                self.assertEqual(len(set(chosen)), workspace.NPART, "cells must not repeat")
+
+    def test_base_glyphs_sit_on_distinct_logo_cells(self):
+        self.assertEqual(len(self.glyphs), workspace.NPART)
+        cells = set()
+        for el in self.glyphs:
+            col = (float(el.get("x")) - workspace.FIELD_X) / workspace.P_COL_W
+            row = (float(el.get("y")) - workspace.FIELD_Y0) / workspace.P_ROW_H
+            with self.subTest(x=el.get("x"), y=el.get("y")):
+                self.assertAlmostEqual(col, round(col), delta=0.02)
+                self.assertAlmostEqual(row, round(row), delta=0.02)
+            cells.add((round(col), round(row)))
+        self.assertEqual(len(cells), workspace.NPART, "one glyph per cell, no overlaps")
+
+    def test_glyphs_are_dense_symbols_only(self):
+        dense = {ch for ch, _ in workspace.DENSE_PARTICLE_CHARS}
+        for el in self.glyphs:
+            with self.subTest(glyph=el.text):
+                self.assertIn("".join(el.itertext()), dense)
+
+    def test_morph_caption_names_the_logo_on_screen(self):
+        for name, _ in workspace.HERO_LOGOS:
+            self.assertIn(f"morph → {name}", self.raw)
+        self.assertEqual(self.raw.count("morph → "), len(workspace.HERO_LOGOS))
+        self.assertEqual(self.raw.count('attributeName="opacity"'), len(workspace.HERO_LOGOS))
+        self.assertIn('keyTimes="0;0.2;0.4;0.6;0.8"', self.raw)
+
+    def test_logo_holds_dominate_the_cycle(self):
+        self.assertGreaterEqual(workspace.HERO_HOLD, 0.7)
+        self.assertIn(f"{(0 + workspace.HERO_HOLD) / 5:g}", self.raw)
+
+
 class StackReuseTest(unittest.TestCase):
     def setUp(self):
         self.raw = (ASSETS / "ws-stack.svg").read_text(encoding="utf-8")

@@ -58,6 +58,12 @@ class DefaultRowsTest(unittest.TestCase):
             ["installed"] * 5 + ["learning"],
         )
 
+    def test_download_bars_run_at_reading_pace(self):
+        rows = download_bar.DEFAULT_ROWS
+        self.assertTrue(all(r.duration >= 3.4 for r in rows), "bars slowed down for readability")
+        self.assertEqual([r.delay for r in rows], sorted(r.delay for r in rows))
+        self.assertGreaterEqual(rows[-1].delay, 1.0)
+
 
 class ComponentMarkupTest(unittest.TestCase):
     def setUp(self):
