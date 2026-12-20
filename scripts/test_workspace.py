@@ -14,6 +14,7 @@ assets/skills.json and S4, and a numeric geometry audit (explicit x/y on every
 from __future__ import annotations
 
 import json
+import math
 import re
 import subprocess
 import sys
@@ -61,8 +62,8 @@ EXPECTED_COPY = {
         "as of today",
         "visual.map",
         "partycle morph",
-        "morph → next.js",
-        "particles 170 · tech morph",
+        "morph → docker",
+        "particles 700 · tech morph",
         "profile:",
         "name:     Alex B. Castellon # @Alexbyxd · he/him",
         "role:     Full Stack Developer",
@@ -456,11 +457,17 @@ class MotionTest(unittest.TestCase):
 
     def test_base_markup_renders_the_readable_end_state(self):
         hero = (ASSETS / "ws-hero.svg").read_text(encoding="utf-8")
-        self.assertIn("morph → next.js", hero)
+        self.assertIn("morph → docker", hero)
         root = ET.fromstring(hero)
         boxes = _text_boxes(root)
-        particles = [b for b in boxes if b[4] and len("".join(b[5].itertext())) == 1]
-        self.assertEqual(len(particles), 170, "hero base field is the 170-particle next.js shape")
+        field = next(
+            g for g in root.iter(f"{SVG}g") if g.get("clip-path") == "url(#hero-field)"
+        )
+        dots = [
+            el for el in field.iter(f"{SVG}path")
+            if re.fullmatch(r"M[\d.]+ [\d.]+h1", el.get("d") or "")
+        ]
+        self.assertEqual(len(dots), workspace.NPART, "hero base field spells the docker logo")
         stack = (ASSETS / "ws-stack.svg").read_text(encoding="utf-8")
         for i in range(6):
             self.assertIn(f'class="mono spd r{i}" fill="#6e7681" font-size="11" opacity="0"', stack)
@@ -478,20 +485,26 @@ class MotionTest(unittest.TestCase):
                 clip = tuple(float(rect.get(k)) for k in ("x", "y", "width", "height"))
         self.assertIsNotNone(clip, "hero field clipPath missing")
         x0, y0, w, h = clip
-        boxes = _text_boxes(root)
-        particles = [
-            b for b in boxes if b[4] and len("".join(b[5].itertext())) == 1
-        ]
-        self.assertEqual(len(particles), 170)
-        for bx0, by0, bx1, by1, _, _ in particles:
-            with self.subTest(text=(bx0, by0)):
-                self.assertGreaterEqual(bx0, x0 - 1)
-                self.assertLessEqual(bx1, x0 + w + 1)
-                self.assertGreaterEqual(by0, y0 - 1)
-                self.assertLessEqual(by1, y0 + h + 1)
+        field = next(
+            g for g in root.iter(f"{SVG}g") if g.get("clip-path") == "url(#hero-field)"
+        )
+        dots = []
+        for el in field.iter(f"{SVG}path"):
+            match = re.fullmatch(r"M([\d.]+) ([\d.]+)h1", el.get("d") or "")
+            self.assertIsNotNone(match, f"unexpected particle path {el.get('d')}")
+            dots.append((float(match.group(1)), float(match.group(2))))
+        self.assertEqual(len(dots), workspace.NPART)
+        for bx, by in dots:
+            with self.subTest(x=bx, y=by):
+                self.assertGreaterEqual(bx, x0 - 1)
+                self.assertLessEqual(bx, x0 + w + 1)
+                self.assertGreaterEqual(by, y0 - 1)
+                self.assertLessEqual(by, y0 + h + 1)
 
 
-class HeroLogoGridTest(unittest.TestCase):
+class HeroLogoFieldTest(unittest.TestCase):
+    """The hero field samples the real logo PNGs, like the pre-redesign banner."""
+
     def setUp(self):
         self.raw = (ASSETS / "ws-hero.svg").read_text(encoding="utf-8")
         self.root = ET.fromstring(self.raw)
@@ -499,49 +512,96 @@ class HeroLogoGridTest(unittest.TestCase):
             g for g in self.root.iter(f"{SVG}g")
             if g.get("clip-path") == "url(#hero-field)"
         )
-        self.glyphs = list(self.field.iter(f"{SVG}text"))
+        self.paths = list(self.field.iter(f"{SVG}path"))
+        self.base = []
+        for el in self.paths:
+            match = re.fullmatch(r"M([\d.]+) ([\d.]+)h1", el.get("d") or "")
+            self.assertIsNotNone(match, f"unexpected particle path {el.get('d')}")
+            self.base.append((float(match.group(1)), float(match.group(2))))
 
-    def test_each_logo_mask_covers_one_exact_cell_per_particle(self):
-        sets = workspace.logo_cellsets()
+    def test_logo_sources_are_the_shared_png_icons(self):
         self.assertEqual(
-            [name for name, _ in workspace.HERO_LOGOS],
-            ["next.js", "docker", "nest.js", "laravel", "flutter"],
+            workspace.hero_logo_names(), ["docker", "next.js", "nest.js", "laravel"]
         )
-        self.assertEqual(len(sets), len(workspace.HERO_LOGOS))
-        for li, cells in enumerate(sets):
-            with self.subTest(logo=workspace.HERO_LOGOS[li][0]):
-                self.assertGreaterEqual(len(cells), workspace.NPART)
-                chosen = [workspace.logo_targets(i)[li] for i in range(workspace.NPART)]
-                self.assertEqual(len(set(chosen)), workspace.NPART, "cells must not repeat")
+        for _, filename in workspace.HERO_LOGO_SOURCES:
+            with self.subTest(icon=filename):
+                self.assertTrue((workspace.HERO_LOGO_DIR / filename).exists())
 
-    def test_base_glyphs_sit_on_distinct_logo_cells(self):
-        self.assertEqual(len(self.glyphs), workspace.NPART)
-        cells = set()
-        for el in self.glyphs:
-            col = (float(el.get("x")) - workspace.FIELD_X) / workspace.P_COL_W
-            row = (float(el.get("y")) - workspace.FIELD_Y0) / workspace.P_ROW_H
-            with self.subTest(x=el.get("x"), y=el.get("y")):
-                self.assertAlmostEqual(col, round(col), delta=0.02)
-                self.assertAlmostEqual(row, round(row), delta=0.02)
-            cells.add((round(col), round(row)))
-        self.assertEqual(len(cells), workspace.NPART, "one glyph per cell, no overlaps")
+    def test_every_base_dot_sits_on_a_visible_pixel_of_the_logo_png(self):
+        from PIL import Image
 
-    def test_glyphs_are_dense_symbols_only(self):
-        dense = {ch for ch, _ in workspace.DENSE_PARTICLE_CHARS}
-        for el in self.glyphs:
-            with self.subTest(glyph=el.text):
-                self.assertIn("".join(el.itertext()), dense)
+        with Image.open(workspace.HERO_LOGO_DIR / workspace.HERO_LOGO_SOURCES[0][1]) as raw:
+            alpha = raw.convert("LA").getchannel("A")
+        w, h = alpha.size
+        px = alpha.load()
+        scale = workspace.HERO_LOGO_SIZE / max(w, h)
+        ox = workspace.HERO_FIELD_CX - w * scale / 2.0
+        oy = workspace.HERO_FIELD_CY - h * scale / 2.0
+        self.assertEqual(len(self.base), workspace.NPART)
+        for x, y in self.base:
+            col = round((x - ox) / scale)
+            row = round((y - oy) / scale)
+            with self.subTest(x=x, y=y):
+                self.assertTrue(0 <= col < w and 0 <= row < h)
+                self.assertGreater(px[col, row], 120, "dot must come from the logo silhouette")
+
+    def test_base_dots_are_dense_and_inside_the_field(self):
+        x0, y0, w, h = workspace.FIELD_CLIP
+        self.assertEqual(len(self.base), workspace.NPART)
+        self.assertEqual(len(set(self.base)), workspace.NPART, "each dot owns one pixel")
+        for x, y in self.base:
+            with self.subTest(x=x, y=y):
+                self.assertGreaterEqual(x, x0)
+                self.assertLessEqual(x, x0 + w)
+                self.assertGreaterEqual(y, y0)
+                self.assertLessEqual(y, y0 + h)
+
+    def test_sets_hold_angle_sorted_pixels_for_every_logo(self):
+        sets = workspace.hero_logo_sets()
+        self.assertEqual(len(sets), len(workspace.HERO_LOGO_SOURCES))
+        for name, points in zip(workspace.hero_logo_names(), sets):
+            with self.subTest(logo=name):
+                self.assertEqual(len(points), workspace.NPART)
+                self.assertEqual(len(set(points)), workspace.NPART)
+                axes = [
+                    (
+                        math.atan2(p[1] - workspace.HERO_FIELD_CY, p[0] - workspace.HERO_FIELD_CX),
+                        math.hypot(p[0] - workspace.HERO_FIELD_CX, p[1] - workspace.HERO_FIELD_CY),
+                    )
+                    for p in points
+                ]
+                self.assertEqual(axes, sorted(axes))
+
+    def test_shared_timeline_holds_and_transitions_between_the_four_logos(self):
+        times, frames = workspace.hero_timeline()
+        self.assertEqual(frames, [0, 0, 1, 1, 2, 2, 3, 3, 0, 0])
+        self.assertEqual(times[0], 0.0)
+        self.assertAlmostEqual(times[-1], 23.6)
+        key_times = ";".join(workspace._fraction(t / times[-1]) for t in times)
+        for el in self.paths:
+            anim = el.find(f"{SVG}animateTransform")
+            self.assertIsNotNone(anim)
+            self.assertEqual(anim.get("keyTimes"), key_times)
+            self.assertEqual(len(anim.get("values").split(";")), len(times))
+            self.assertEqual(anim.get("dur"), "23.6s")
+            self.assertEqual(anim.get("type"), "translate")
 
     def test_morph_caption_names_the_logo_on_screen(self):
-        for name, _ in workspace.HERO_LOGOS:
+        names = workspace.hero_logo_names()
+        for name in names:
             self.assertIn(f"morph → {name}", self.raw)
-        self.assertEqual(self.raw.count("morph → "), len(workspace.HERO_LOGOS))
-        self.assertEqual(self.raw.count('attributeName="opacity"'), len(workspace.HERO_LOGOS))
-        self.assertIn('keyTimes="0;0.2;0.4;0.6;0.8"', self.raw)
-
-    def test_logo_holds_dominate_the_cycle(self):
-        self.assertGreaterEqual(workspace.HERO_HOLD, 0.7)
-        self.assertIn(f"{(0 + workspace.HERO_HOLD) / 5:g}", self.raw)
+        self.assertEqual(self.raw.count("morph → "), len(names))
+        opacity_anims = [
+            el for el in self.root.iter(f"{SVG}animate")
+            if el.get("attributeName") == "opacity"
+        ]
+        self.assertEqual(len(opacity_anims), len(names))
+        _, frames = workspace.hero_timeline()
+        for j, anim in enumerate(opacity_anims):
+            with self.subTest(label=names[j]):
+                expected = ";".join("1" if f == j else "0" for f in frames)
+                self.assertEqual(anim.get("values"), expected)
+                self.assertEqual(anim.get("calcMode"), "discrete")
 
 
 class StackReuseTest(unittest.TestCase):

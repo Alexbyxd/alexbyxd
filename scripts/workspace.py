@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
-workspace.py - deterministic stdlib-only generator for the tmux tiling workspace
-assets that back the GitHub profile README (dark only, self-contained SVGs).
+workspace.py - deterministic generator for the tmux tiling workspace assets that
+back the GitHub profile README (dark only, self-contained SVGs). Needs Pillow
+to read the logo PNGs used by the ws-hero.svg particle field (the same icon set
+scripts/banner/generate.py samples).
 
 Usage:
     python3 scripts/workspace.py              # writes every asset into assets/
@@ -10,7 +12,7 @@ Usage:
 Writes ten SVG assets:
 
     ws-status.svg         960x30   violet tmux status bar
-    ws-hero.svg           960x392  vim profile.yml + ASCII particle logo morph
+    ws-hero.svg           960x392  vim profile.yml + PNG-sampled particle logo morph
     ws-fastfetch.svg      960x280  cmatrix rain + fastfetch + activity heatmap
     ws-stack.svg          960x452  stack-inspector install stream (reuses download_bar.py)
     ws-signals.svg        960x592  skill/language radars + flow metrics + language mix
@@ -35,8 +37,11 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import random
 import sys
 from pathlib import Path
+
+from PIL import Image
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parent
@@ -285,203 +290,126 @@ def render_status() -> str:
 # 2. hero pane: ASCII particle morph + vim profile.yml (960x392)
 # --------------------------------------------------------------------------- #
 
-GW, GH, NPART = 46, 19, 170
-PARTICLE_CHARS = ".:-=+*#%@·"
-P_ROW_H = 14.3
-P_COL_W = 6.6
-FIELD_X = 47.2
-FIELD_Y0 = 88.0
-FIELD_CLIP = (40.0, 74.0, 318.0, 280.0)
-
-
-def _blank() -> list[list[int]]:
-    return [[0] * GW for _ in range(GH)]
-
-
-def _rect(m, x0, y0, x1, y1):
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            if 0 <= y < GH and 0 <= x < GW:
-                m[y][x] = 1
-
-
-def _ring(m, cx, cy, rx, ry, thick):
-    for y in range(GH):
-        for x in range(GW):
-            d = math.hypot((x - cx) / rx, (y - cy) / ry)
-            if 1 - thick <= d <= 1:
-                m[y][x] = 1
-
-
-def _line(m, x0, y0, x1, y1, t=0):
-    steps = math.ceil(math.hypot(x1 - x0, y1 - y0) * 2) or 1
-    for s in range(steps + 1):
-        x = round(x0 + (x1 - x0) * s / steps)
-        y = round(y0 + (y1 - y0) * s / steps)
-        for dy in range(-t, t + 1):
-            for dx in range(-t, t + 1):
-                yy, xx = y + dy, x + dx
-                if 0 <= yy < GH and 0 <= xx < GW:
-                    m[yy][xx] = 1
-
-
-def _polyline(m, pts, t=0):
-    for i in range(len(pts) - 1):
-        _line(m, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], t=t)
-
-
-def _fill_poly(m, pts):
-    for y in range(GH):
-        for x in range(GW):
-            px, py = x + 0.5, y + 0.5
-            inside = False
-            j = len(pts) - 1
-            for i in range(len(pts)):
-                xi, yi = pts[i]
-                xj, yj = pts[j]
-                if (yi > py) != (yj > py) and px < (xj - xi) * (py - yi) / (yj - yi) + xi:
-                    inside = not inside
-                j = i
-            if inside:
-                m[y][x] = 1
-
-
-def _logo_nextjs(m):
-    _ring(m, 23, 9, 14.2, 7.4, 0.26)
-    _line(m, 15, 14, 31, 4)
-    _line(m, 15, 4, 15, 14)
-
-
-def _logo_docker(m):
-    for cx, cy in [(12, 10), (17, 10), (22, 10), (27, 10), (15, 7), (20, 7), (25, 7), (20, 4)]:
-        _rect(m, cx, cy, cx + 3, cy + 2)
-    _rect(m, 8, 13, 34, 15)
-    _rect(m, 10, 16, 31, 16)
-    _rect(m, 35, 12, 38, 13)
-    _rect(m, 38, 10, 41, 12)
-
-
-def _logo_nestjs(m):
-    _polyline(m, [(23, 0), (37, 5), (37, 13), (23, 18), (9, 13), (9, 5), (23, 0)])
-    _polyline(m, [(23, 4), (32, 7), (32, 12), (23, 15), (14, 12), (14, 7), (23, 4)])
-    _line(m, 23, 4, 23, 15, t=1)
-    _line(m, 17, 13, 29, 6)
-
-
-def _logo_laravel(m):
-    _polyline(m, [(11, 5), (28, 5), (28, 15), (11, 15), (11, 5)])
-    _polyline(m, [(19, 0), (35, 0), (35, 11), (19, 11), (19, 0)])
-    _line(m, 11, 5, 19, 0)
-    _line(m, 28, 5, 35, 0)
-    _line(m, 28, 15, 35, 11)
-    _line(m, 11, 15, 19, 11)
-    _line(m, 11, 6, 28, 6)
-    _line(m, 12, 15, 28, 15)
-    _line(m, 19, 1, 35, 1)
-    _line(m, 19, 11, 28, 5)
-    _line(m, 28, 11, 35, 11)
-
-
-def _logo_flutter(m):
-    _fill_poly(m, [(26, 1), (34, 1), (20, 15), (12, 15)])
-    _fill_poly(m, [(31, 10), (39, 10), (31, 18), (23, 18)])
-    _fill_poly(m, [(33, 15), (41, 15), (41, 17), (38, 19), (29, 19)])
-
-
-HERO_LOGOS = (
-    ("next.js", _logo_nextjs),
-    ("docker", _logo_docker),
-    ("nest.js", _logo_nestjs),
-    ("laravel", _logo_laravel),
-    ("flutter", _logo_flutter),
+# Logo silhouettes are sampled from the same PNG icon set the pre-redesign
+# banner used (scripts/banner/logos/*.png), so the field spells the real brand
+# marks — docker, next.js, nest.js, laravel — instead of hand-drawn masks.
+HERO_LOGO_SOURCES = (
+    ("docker", "docker.png"),
+    ("next.js", "nextdotjs.png"),
+    ("nest.js", "nestjs.png"),
+    ("laravel", "laravel.png"),
 )
+HERO_LOGO_DIR = SCRIPTS / "banner" / "logos"
+NPART = 700
+HERO_LOGO_SIZE = 186.0          # rendered icon edge inside the 318x280 field
+HERO_HOLD_SECONDS = 3.6
+HERO_TRANSITION_SECONDS = 1.4
+HERO_SEED = 42
+FIELD_CLIP = (40.0, 74.0, 318.0, 280.0)
+HERO_FIELD_CX = FIELD_CLIP[0] + FIELD_CLIP[2] / 2.0
+HERO_FIELD_CY = FIELD_CLIP[1] + FIELD_CLIP[3] / 2.0
 
 
-def logo_cellsets() -> list[list[tuple[int, int]]]:
-    sets = []
-    for _, draw in HERO_LOGOS:
-        m = _blank()
-        draw(m)
-        sets.append([(x, y) for y in range(GH) for x in range(GW) if m[y][x]])
+def hero_logo_names() -> list[str]:
+    return [name for name, _ in HERO_LOGO_SOURCES]
+
+
+def _num(value: float) -> str:
+    return f"{value:.1f}".rstrip("0").rstrip(".")
+
+
+def _fraction(value: float) -> str:
+    return f"{value:.4f}".rstrip("0").rstrip(".")
+
+
+def _logo_silhouette(filename: str) -> list[tuple[float, float]]:
+    """Visible icon pixels (alpha > 120) mapped into the hero field frame."""
+    with Image.open(HERO_LOGO_DIR / filename) as raw:
+        alpha = raw.convert("LA").getchannel("A")
+    w, h = alpha.size
+    px = alpha.load()
+    scale = HERO_LOGO_SIZE / max(w, h)
+    ox = HERO_FIELD_CX - w * scale / 2.0
+    oy = HERO_FIELD_CY - h * scale / 2.0
+    return [
+        (ox + x * scale, oy + y * scale)
+        for y in range(h)
+        for x in range(w)
+        if px[x, y] > 120
+    ]
+
+
+def hero_logo_sets() -> list[list[tuple[float, float]]]:
+    """NPART distinct silhouette points per logo, angle-sorted for coherent travel."""
+    rng = random.Random(HERO_SEED)
+    sets: list[list[tuple[float, float]]] = []
+    for _, filename in HERO_LOGO_SOURCES:
+        points = rng.sample(_logo_silhouette(filename), NPART)
+        points.sort(key=lambda p: (
+            math.atan2(p[1] - HERO_FIELD_CY, p[0] - HERO_FIELD_CX),
+            math.hypot(p[0] - HERO_FIELD_CX, p[1] - HERO_FIELD_CY),
+        ))
+        sets.append(points)
     return sets
 
 
-HERO_HOLD = 0.76  # share of each logo slot spent resting on the logo
-DENSE_PARTICLE_CHARS = (("@", 0.24), ("%", 0.42), ("#", 0.82), ("+", 0.94), ("*", 1.0))
-
-
-def particle_char(r: float) -> str:
-    """Weighted glyph ramp: dense symbols so the logo silhouette reads solid."""
-    for ch, ceiling in DENSE_PARTICLE_CHARS:
-        if r < ceiling:
-            return ch
-    return "*"
-
-
-def logo_targets(i: int) -> list[tuple[int, int]]:
-    """One grid cell per logo for particle i: exact cell, no jitter.
-
-    A row-major subsample spreads the 170 particles over the whole silhouette
-    of every logo (each mask keeps at least NPART cells), so the glyph grid
-    reads as the logo itself instead of a fuzzy cloud.
-    """
-    targets: list[tuple[int, int]] = []
-    for cells in logo_cellsets():
-        if len(cells) >= NPART:
-            targets.append(cells[(i * len(cells)) // NPART])
-        else:  # pragma: no cover - masks are kept >= NPART cells
-            targets.append(cells[i % len(cells)])
-    return targets
+def hero_timeline() -> tuple[list[float], list[int]]:
+    """Hold/transition key times and the logo index shown in each segment."""
+    logo_count = len(HERO_LOGO_SOURCES)
+    times = [0.0]
+    frames = [0]
+    current = 0
+    for _ in range(logo_count):
+        nxt = (current + 1) % logo_count
+        times.append(times[-1] + HERO_HOLD_SECONDS)
+        frames.append(current)
+        times.append(times[-1] + HERO_TRANSITION_SECONDS)
+        frames.append(nxt)
+        current = nxt
+    times.append(times[-1] + HERO_HOLD_SECONDS)
+    frames.append(current)
+    return times, frames
 
 
 def hero_particles() -> str:
-    """170 ASCII glyphs that spell each tech logo and glide between them.
+    """NPART 1px dots spelling each sampled logo and gliding between them (SMIL).
 
-    Base markup spells the next.js logo (logo 0); the SMIL animation adds the
-    relative translate offsets of the following logos, holding ~3.9s per logo
-    with a ~1.3s morph between them.
+    Same technique as the original banner: dots sit on pixels sampled from the
+    real logo PNGs and travel with one shared hold/transition timeline.
     """
-    rng = LCG(170170)
-    key_times: list[str] = []
-    for k in range(len(HERO_LOGOS)):
-        key_times.append(f"{k / 5:g}")
-        key_times.append(f"{(k + HERO_HOLD) / 5:g}")
-    key_times.append("1")
-    kt = ";".join(key_times)
+    sets = hero_logo_sets()
+    times, frames = hero_timeline()
+    loop = times[-1]
+    key_times = ";".join(_fraction(t / loop) for t in times)
 
     out: list[str] = []
     for i in range(NPART):
-        ch = particle_char(rng.next())
-        targets = [
-            (FIELD_X + cx * P_COL_W, FIELD_Y0 + cy * P_ROW_H)
-            for cx, cy in logo_targets(i)
-        ]
-        bx, by = targets[0]
-        values: list[str] = []
-        for k in range(5):
-            for _ in range(2):
-                values.append(f"{targets[k][0] - bx:.1f},{targets[k][1] - by:.1f}")
-        values.append("0,0")
-        fill = ACCENT2 if i % 5 else ACCENT
+        base = sets[0][i]
+        values = ";".join(
+            f"{_num(sets[f][i][0] - base[0])} {_num(sets[f][i][1] - base[1])}"
+            for f in frames
+        )
+        color = ACCENT2 if i % 6 else ACCENT
         out.append(
-            f'      <g><animateTransform attributeName="transform" type="translate" dur="30s" '
-            f'repeatCount="indefinite" keyTimes="{kt}" values="{";".join(values)}"/>'
-            + T(bx, by, ch, fill=fill, size=11)
-            + "</g>"
+            f'      <path d="M{_num(base[0])} {_num(base[1])}h1" fill="none" stroke="{color}" '
+            f'stroke-width="1.2"><animateTransform attributeName="transform" type="translate" '
+            f'dur="{_num(loop)}s" repeatCount="indefinite" values="{values}" '
+            f'keyTimes="{key_times}"/></path>'
         )
     return "\n".join(out)
 
 
 def hero_morph_labels() -> str:
     """One `morph → <logo>` caption per slot, switched with SMIL opacity."""
+    times, frames = hero_timeline()
+    loop = times[-1]
+    key_times = ";".join(_fraction(t / loop) for t in times)
     out: list[str] = []
-    n = len(HERO_LOGOS)
-    key_times = ";".join(f"{k / n:g}" for k in range(n))
-    for j, (name, _) in enumerate(HERO_LOGOS):
-        values = ";".join("1" if k == j else "0" for k in range(n))
+    for j, (name, _) in enumerate(HERO_LOGO_SOURCES):
+        values = ";".join("1" if f == j else "0" for f in frames)
         anim = (
             f'<animate attributeName="opacity" values="{values}" keyTimes="{key_times}" '
-            f'dur="30s" calcMode="discrete" repeatCount="indefinite"/>'
+            f'dur="{_num(loop)}s" calcMode="discrete" repeatCount="indefinite"/>'
         )
         out.append(
             "  "
@@ -591,7 +519,7 @@ def render_hero() -> str:
     )
     body.append(hero_morph_labels())
     body.append(
-        "  " + T(372, 366, "particles 170 · tech morph", fill=DIM, size=9.5, spacing=".08em",
+        "  " + T(372, 366, f"particles {NPART} · tech morph", fill=DIM, size=9.5, spacing=".08em",
                  anchor="end", cls="mono up")
     )
     # profile.yml
@@ -637,8 +565,9 @@ def render_hero() -> str:
     return svg_doc(
         width, height,
         "vim profile.yml — Alex Baltazar Castellon",
-        "Tmux pane: an ASCII particle field morphing between the next.js, docker, nest.js, "
-        "laravel and flutter logos beside profile.yml opened in vim with its NORMAL statusline.",
+        "Tmux pane: dots sampled from the docker, next.js, nest.js and laravel logo "
+        "silhouettes, morphing between them beside profile.yml opened in vim with its NORMAL "
+        "statusline.",
         "\n".join(body),
     )
 
