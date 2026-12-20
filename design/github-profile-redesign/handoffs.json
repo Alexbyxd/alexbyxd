@@ -3,12 +3,12 @@
   "chosen": "01-tiling-workspace.html",
   "handoffs": {
     "01-tiling-workspace.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-19T23:55:01.621Z",
       "startedAt": "2026-12-19T23:56:29.884Z",
-      "implementedAt": null,
-      "note": "Implementando el artboard completo como paneles SVG del perfil (tmux status, hero, fastfetch, stack, signals, socials) + README."
+      "implementedAt": "2026-12-20T00:20:01.440Z",
+      "note": "Workspace implementado: scripts/workspace.py genera assets/ws-*.svg (status, hero, fastfetch, stack, signals, socials + 4 tiles) y README.md los muestra en orden; 40 tests OK, screenshots headless verificados, rama feat/tmux-workspace."
     }
   }
 }
