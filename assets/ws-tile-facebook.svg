@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 62" width="430" height="62" role="img" aria-labelledby="title desc">
+  <title id="title">Facebook — /alex.baltazar.54</title>
+  <desc id="desc">Social tile linking to Facebook /alex.baltazar.54 with the brand icon, service name and arrow.</desc>
+  <style>
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Fira Code", monospace}
+    .up{text-transform:uppercase}
+    .shine{opacity:0}
+  </style>
+  <rect x="0.5" y="0.5" width="429" height="61" rx="9.5" fill="#000000" stroke="#1d2430" stroke-width="1"/>
+  <rect x="13.5" y="15" width="32" height="32" rx="7" fill="#0b0f15" stroke="#1b3252"/>
+  <svg x="20.5" y="22" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4d9bff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+  <text class="mono" x="58.5" y="27.0" fill="#ffffff" font-size="11.5" font-weight="700">Facebook</text>
+  <text class="mono" x="58.5" y="43.0" fill="#8b949e" font-size="10">/alex.baltazar.54</text>
+  <text class="mono" x="415.5" y="35.0" fill="#6e7681" font-size="12" text-anchor="end">→</text>
+</svg>

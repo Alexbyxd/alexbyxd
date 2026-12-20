@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "parts": [
+    {
+      "id": "604c5e3631d9",
+      "file": "01-tiling-workspace.html",
+      "selector": "body > main > div > div:nth-of-type(2) > section:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(1) > span:nth-of-type(2) > span:nth-of-type(2)",
+      "excerpt": "██████████████████████████",
+      "instruction": "pueden estar haciendo una animacion de que se estan descargando ? con el porcentaje y demas, que cada uno sea diferente del otro",
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-19T23:42:31.456Z",
+      "startedAt": "2026-12-19T23:42:49.345Z",
+      "implementedAt": "2026-12-19T23:50:48.954Z",
+      "note": "Componente de barra de descarga CLI animada: generador SVG reutilizable en scripts/download_bar.py y asset generado en assets/stack-downloads.svg (6 filas, cada una con duración, delay y velocidad propias)."
+    }
+  ]
+}

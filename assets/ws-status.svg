@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 30" width="960" height="30" role="img" aria-labelledby="title desc">
+  <title id="title">tmux status bar — alexbyxd</title>
+  <desc id="desc">Violet tmux status bar with the window list 0:profile 1:fastfetch 2:stack * 3:signals 4:ssh and the clock UTC-4 · Bolivia 🇧🇴 · 18:40.</desc>
+  <style>
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Fira Code", monospace}
+    .up{text-transform:uppercase}
+    .shine{opacity:0}
+    .cur{opacity:1}
+    @media (prefers-reduced-motion: no-preference){
+      .shine{opacity:1;animation:status-shine 7.5s linear infinite}
+      @keyframes status-shine{0%{transform:translateX(-180px)}18%{transform:translateX(1140px)}100%{transform:translateX(1140px)}}
+      .cur{animation: status-cur 2.4s ease-in-out infinite}
+@keyframes status-cur{0%,100%{opacity:1}50%{opacity:.55}}
+    }
+  </style>
+  <path d="M0 30 V12 A12 12 0 0 1 12 0 H948 A12 12 0 0 1 960 12 V30 Z" fill="#1a1430"/>
+  <path d="M0.5 30 V12 A11.5 11.5 0 0 1 12 0.5 H948 A11.5 11.5 0 0 1 959.5 12 V30" fill="none" stroke="#35295c" stroke-width="1"/>
+  <rect x="12" y="6" width="70" height="18" rx="4" fill="#a371f7"/>
+  <text class="mono" x="19.0" y="19.0" fill="#130a24" font-size="11.5" font-weight="700">alexbyxd</text>
+  <text class="mono" x="92.0" y="19.0" fill="#a795da" font-size="11.5">0:profile</text>
+  <text class="mono" x="164.1" y="19.0" fill="#a795da" font-size="11.5">1:fastfetch</text>
+  <text class="mono cur" x="250.0" y="19.0" fill="#ffffff" font-size="11.5" font-weight="700">2:stack *</text>
+  <text class="mono" x="322.1" y="19.0" fill="#a795da" font-size="11.5">3:signals</text>
+  <text class="mono" x="394.2" y="19.0" fill="#a795da" font-size="11.5">4:ssh</text>
+  <text class="mono" x="948.0" y="19.0" fill="#a795da" font-size="11.5" text-anchor="end">UTC-4 · Bolivia 🇧🇴 · 18:40</text>
+</svg>

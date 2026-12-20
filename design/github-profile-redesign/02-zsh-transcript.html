@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Zsh session transcript</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#000; --line:#2a2f37; --txt:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --blue:#0a84ff; --cyan:#58a6ff; --green:#28c840; --amber:#febc2e; --red:#ff5f57;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#010409;color:var(--txt)}
+  body{font-family:var(--mono);-webkit-font-smoothing:antialiased}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .board{max-width:1040px;margin:0 auto;padding:28px 0 60px}
+  .board-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:0 26px 18px}
+  .board-head .idx{color:var(--blue);font-weight:700;letter-spacing:.12em}
+  .board-head h1{font-size:15px;margin:0;letter-spacing:.04em;text-transform:uppercase}
+  .board-head p{margin:0;flex-basis:100%;color:var(--muted);font-size:12px;line-height:1.6}
+  .readme{width:920px;max-width:calc(100% - 24px);margin:0 auto}
+
+  .term{border:1px solid var(--line);border-radius:14px;background:#000;overflow:hidden;position:relative;
+       box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  .term::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
+    background:linear-gradient(180deg,transparent 0%,rgba(255,255,255,.04) 50%,transparent 100%);
+    height:40%;animation:sweep 9s linear infinite;opacity:.7}
+  @keyframes sweep{0%{transform:translateY(-90%)}100%{transform:translateY(240%)}}
+  .bar{display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid #1c2128;font-size:11.5px;color:var(--muted)}
+  .bar .dots{display:flex;gap:7px}
+  .bar .dots i{width:10px;height:10px;border-radius:50%;display:block}
+  .bar .title{flex:1;text-align:center;letter-spacing:.04em}
+  .bar .r{color:var(--dim);font-size:10.5px}
+  .body{padding:20px 22px 26px;font-size:12px;line-height:1.85}
+
+  .cmd{margin:26px 0 10px;font-weight:700;letter-spacing:.01em}
+  .cmd:first-child{margin-top:0}
+  .p{color:var(--blue)} .d{color:var(--dim)} .b{color:#fff} .c{color:var(--muted)} .k{color:var(--blue)}
+  .ok{color:var(--green)} .warn{color:var(--amber)} .v{color:#cfe6ff}
+  pre{margin:0;font-family:var(--mono)}
+  .dim{color:var(--dim)}
+
+  /* boot log */
+  .log{display:grid;gap:1px;font-size:11.5px;line-height:1.7}
+  .log .line{display:flex;gap:10px;opacity:1}
+  .log .line .tag{color:var(--green);flex:none}
+  .log .line .tag.w{color:var(--amber)}
+  .log .line .msg{color:#c9d4e0}
+  .log.anim .line{opacity:0;animation:drop .32s ease-out forwards}
+  .log.anim .line:nth-child(1){animation-delay:.05s}
+  .log.anim .line:nth-child(2){animation-delay:.22s}
+  .log.anim .line:nth-child(3){animation-delay:.39s}
+  .log.anim .line:nth-child(4){animation-delay:.56s}
+  .log.anim .line:nth-child(5){animation-delay:.73s}
+  .log.anim .line:nth-child(6){animation-delay:.90s}
+  @keyframes drop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+  .spinner{display:inline-block;width:12px;color:var(--blue)}
+
+  /* wordmark */
+  .identity{display:flex;gap:26px;align-items:flex-end;flex-wrap:wrap;padding:16px 0 4px}
+  #wordmark{color:#fff;font-size:12px;line-height:1.2;text-shadow:0 0 14px rgba(10,132,255,.35);letter-spacing:.04em}
+  #wordmark .glow{color:var(--blue)}
+  .id-meta{display:grid;gap:2px;font-size:11.5px;line-height:1.65}
+  .id-meta h2{margin:0;font-size:19px;letter-spacing:.01em;color:#fff}
+  .id-meta .handle{color:var(--blue);font-weight:700}
+  .id-meta .line{color:var(--muted)}
+  .id-meta .focus{color:#cfe6ff}
+  .id-meta .status{color:var(--green)}
+  .rule{border:none;border-top:1px dashed #1c2128;margin:16px 0}
+
+  /* fastfetch */
+  .ff{display:grid;grid-template-columns:auto 1fr;gap:1px 24px;font-size:11.5px;line-height:1.75;max-width:640px}
+  .ff .me{grid-column:1/-1;color:#fff;font-weight:700;font-size:14px}
+  .ff .sub{grid-column:1/-1;color:var(--muted);border-bottom:1px solid #1c2128;padding-bottom:8px;margin-bottom:6px}
+  .ff dt{color:var(--dim)} .ff dd{margin:0;color:#cfe6ff}
+  .mission{color:#fff;margin-top:8px}
+  .mission span{color:var(--green)}
+
+  /* stack yaml */
+  .yaml{font-size:11.5px;line-height:1.8;color:#c9d4e0}
+  .yaml .g{color:var(--cyan)}
+  .yaml .brace{color:var(--dim)}
+  .yaml .note{color:var(--dim)}
+  .yaml .item{color:#dceafb}
+  .yaml .row{display:block;padding-left:2ch;text-indent:0}
+  .yaml .row:hover{background:rgba(10,132,255,.06)}
+  .yaml.anim .row{opacity:0;animation:drop .3s ease-out forwards}
+  .yaml.anim .row:nth-child(1){animation-delay:.05s}
+  .yaml.anim .row:nth-child(2){animation-delay:.16s}
+  .yaml.anim .row:nth-child(3){animation-delay:.27s}
+  .yaml.anim .row:nth-child(4){animation-delay:.38s}
+  .yaml.anim .row:nth-child(5){animation-delay:.49s}
+  .yaml.anim .row:nth-child(6){animation-delay:.60s}
+  .yaml.anim .row:nth-child(7){animation-delay:.71s}
+  .yaml-foot{margin-top:12px;font-size:11px;color:var(--dim);display:flex;gap:14px;flex-wrap:wrap}
+  .yaml-foot b{color:var(--green);font-weight:600}
+
+  /* signals */
+  .radars{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .radar-card h3{margin:0 0 10px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue)}
+  .radar{color:var(--cyan);font-size:11px;line-height:1.28;text-shadow:0 0 6px rgba(88,166,255,.3)}
+  .legend{display:grid;grid-template-columns:1fr auto;gap:1px 12px;font-size:10px;color:var(--muted);margin-top:10px}
+  .legend b{color:#cfe6ff;font-weight:600}
+  .bars{display:grid;gap:3px;margin-top:6px;font-size:11.5px;line-height:1.5}
+  .bars .row{display:flex;gap:12px;align-items:baseline}
+  .bars .barfill{color:var(--blue);letter-spacing:-.05em;white-space:nowrap}
+  .bars .barfill span{color:#20262e}
+  .bars .lbl{color:#cfe6ff;flex:none}
+  .bars .pct{color:var(--muted);font-size:10.5px;margin-left:auto;font-variant-numeric:tabular-nums}
+  .metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:14px}
+  .metric{display:grid;gap:4px;justify-items:center}
+  .digits{font-size:10px;line-height:1.12;color:#fff;text-shadow:0 0 10px rgba(10,132,255,.4);letter-spacing:.02em;white-space:pre;text-align:center}
+  .metric .mlabel{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center}
+  .metric.hot .digits{color:var(--amber);text-shadow:0 0 10px rgba(254,188,46,.45)}
+  .metric .sub{font-size:9px;color:var(--dim);text-align:center}
+
+  /* socials */
+  .hosts{display:grid;gap:6px;margin-top:4px;max-width:640px}
+  .hosts a{display:flex;gap:10px;align-items:baseline;text-decoration:none;color:#cfe6ff;font-size:11.5px;
+    border:1px solid #1c2128;border-radius:6px;padding:9px 12px;transition:border-color .15s,background .15s,transform .15s}
+  .hosts a:hover,.hosts a:focus-visible{border-color:var(--blue);background:rgba(10,132,255,.09);transform:translateY(-1px);outline:none}
+  .hosts a:focus-visible{box-shadow:0 0 0 2px rgba(10,132,255,.5)}
+  .hosts .arrow{color:var(--blue)}
+  .hosts .svc{color:#fff;font-weight:700}
+  .hosts .path{color:var(--muted)}
+  .hosts .lat{margin-left:auto;color:var(--green);font-size:10px;flex:none}
+  .views{display:inline-flex;gap:7px;align-items:center;margin-top:14px;padding:4px 9px;border:1px solid #1c2128;border-radius:5px;font-size:10.5px;color:var(--muted)}
+  .views b{color:var(--blue)}
+  .end{margin-top:18px;padding-top:12px;border-top:1px solid #1c2128;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:10.5px;color:var(--dim)}
+  .end a{color:var(--muted);text-decoration:none}
+  .cursor{display:inline-block;width:8px;height:14px;background:var(--blue);vertical-align:-2px;animation:blink 1.1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  @media (max-width:860px){
+    .radars{grid-template-columns:1fr}
+    .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<main class="board">
+  <header class="board-head">
+    <span class="idx">02</span>
+    <h1>Zsh session transcript</h1>
+    <p>Tradeoff: una sola ventana y una sola columna, todo en orden cronológico como transcripción real de sesión. Lectura lineal clarísima y muy ancho-amigable; más largo en scroll que un layout en grilla.</p>
+  </header>
+
+  <div class="readme">
+    <section class="term" aria-label="Sesión de terminal: perfil de Alex B. Castellon">
+      <div class="bar">
+        <span class="dots"><i style="background:var(--red)"></i><i style="background:var(--amber)"></i><i style="background:var(--green)"></i></span>
+        <span class="title">alex@dev — zsh — 96×30</span>
+        <span class="r">last login: today 18:40 on ttys001</span>
+      </div>
+
+      <div class="body">
+        <!-- 1. boot -->
+        <div class="cmd"><span class="p">alex@dev</span> <span class="d">~</span> % <span class="b">./boot.sh --profile alexbyxd</span></div>
+        <div class="log" id="bootlog">
+          <span class="line"><span class="tag">[  OK  ]</span><span class="msg">mounted /profile/alexbyxd <span class="dim">— identity, focus, contact</span></span></span>
+          <span class="line"><span class="tag">[  OK  ]</span><span class="msg">loaded tech_stack <span class="dim">— 6 groups · 27 tools</span></span></span>
+          <span class="line"><span class="tag">[  OK  ]</span><span class="msg">attached signals <span class="dim">— 2 radars · flow metrics · language mix</span></span></span>
+          <span class="line"><span class="tag w">[ WARN ]</span><span class="msg">cloud.learning in progress <span class="dim">— AWS · GCP · Kubernetes · Terraform · Ansible</span></span></span>
+          <span class="line"><span class="tag">[  OK  ]</span><span class="msg">cmatrix daemon started <span class="dim">— speed 4</span></span></span>
+          <span class="line"><span class="tag">[  OK  ]</span><span class="msg">session ready in <span class="ok">0.42s</span></span></span>
+        </div>
+
+        <div class="identity">
+          <pre id="wordmark" aria-hidden="true"></pre>
+          <div class="id-meta">
+            <h2>Alex B. Castellon</h2>
+            <div><span class="handle">@Alexbyxd</span> <span class="line">· he/him · Bolivia 🇧🇴 · UTC-4</span></div>
+            <div class="line">full stack developer — building systems end-to-end</div>
+            <div class="focus">Next.js · NestJS · Laravel · Django · Flutter</div>
+            <div class="status">status: building · shipping · always learning</div>
+          </div>
+        </div>
+
+        <hr class="rule">
+
+        <!-- 2. whoami -->
+        <div class="cmd"><span class="p">alex@dev</span> <span class="d">~</span> % <span class="b">whoami</span> <span class="dim">--fastfetch</span></div>
+        <div class="ff">
+          <div class="me">alex_baltazar</div>
+          <div class="sub">full stack developer · Bolivia 🇧🇴</div>
+          <dt>OS</dt><dd>macOS 26.06 · arm64</dd>
+          <dt>Host</dt><dd>MacBook Pro · M4</dd>
+          <dt>Shell</dt><dd>zsh 5.9</dd>
+          <dt>Uptime</dt><dd>92 days, 4:12</dd>
+          <dt>Brew</dt><dd>214 packages</dd>
+          <dt>Toolchain</dt><dd>Docker · GitHub Actions · Sentry</dd>
+          <dt>Stack</dt><dd>Next.js · NestJS · Laravel · Flutter</dd>
+        </div>
+        <div class="mission"><span class="p">alex@dev ~ %</span> <b style="color:#fff">cat mission.txt</b><br>build real systems end-to-end</div>
+
+        <hr class="rule">
+
+        <!-- 3. tech stack -->
+        <div class="cmd"><span class="p">alex@dev</span> <span class="d">~</span> % <span class="b">cat</span> <span class="p">tech-stack.yaml</span></div>
+        <div class="yaml" id="yaml">
+          <span class="row"><span class="k">frontend_ui</span>: <span class="brace">{</span> <span class="item">Next.js · React · TypeScript · TailwindCSS · JavaScript</span> <span class="brace">}</span> <span class="note"># SSR · component-first</span></span>
+          <span class="row"><span class="k">backend_engines</span>: <span class="brace">{</span> <span class="item">NestJS · Laravel · Django · Python · PHP · Node.js</span> <span class="brace">}</span> <span class="note"># clean hexagonal · REST/WS</span></span>
+          <span class="row"><span class="k">mobile_apps</span>: <span class="brace">{</span> <span class="item">Flutter · Dart · Android &amp; iOS</span> <span class="brace">}</span> <span class="note"># Bloc · Provider · native sync</span></span>
+          <span class="row"><span class="k">data_storage</span>: <span class="brace">{</span> <span class="item">PostgreSQL · MySQL · MongoDB · Redis · SQL tuning/ORM</span> <span class="brace">}</span> <span class="note"># schema design · index optimization</span></span>
+          <span class="row"><span class="k">containers_ci</span>: <span class="brace">{</span> <span class="item">Docker · GitHub Actions · Linux · Sentry · Git</span> <span class="brace">}</span> <span class="note"># multi-stage builds · telemetry</span></span>
+          <span class="row"><span class="k">learning_cloud</span>: <span class="brace">{</span> <span class="item">AWS · GCP · Kubernetes · Terraform · Ansible</span> <span class="brace">}</span> <span class="note"># goal: cloud native &amp; IaC</span></span>
+          <span class="row"><span class="g">stack_version</span>: <span class="item">v2.4.0 [PROD]</span></span>
+        </div>
+        <div class="yaml-foot"><span>pipeline: <b>READY</b></span><span>security_scan: <b>PASSED</b></span><span>runtime: PRODUCTION</span><span>zone: BOLIVIA-UTC-4</span></div>
+
+        <hr class="rule">
+
+        <!-- 4. signals -->
+        <div class="cmd"><span class="p">alex@dev</span> <span class="d">~</span> % <span class="b">git</span> <span class="p">signals</span> --radars --metrics alexbyxd</div>
+        <div class="radars">
+          <div class="radar-card">
+            <h3>fullstack skill radar</h3>
+            <pre id="radar-skills" class="radar" aria-label="Radar ASCII de skills"></pre>
+            <div class="legend">
+              <span>frontend</span><b>88</b><span>backend apis</span><b>92</b><span>databases</span><b>85</b>
+              <span>mobile (flutter)</span><b>78</b><span>devops &amp; cloud</span><b>55</b><span>system design</span><b>80</b>
+            </div>
+          </div>
+          <div class="radar-card">
+            <h3>language mix radar</h3>
+            <pre id="radar-langs" class="radar" aria-label="Radar ASCII de mezcla de lenguajes"></pre>
+            <div class="legend">
+              <span>javascript</span><b>100</b><span>typescript</span><b>27.5</b><span>dart</span><b>22.9</b>
+              <span>python</span><b>16.1</b><span>php</span><b>11.9</b><span>c++ / vue</span><b>3.2</b>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:22px" class="radar-card">
+          <h3>most used languages</h3>
+          <div class="bars" id="bars"></div>
+        </div>
+
+        <div style="margin-top:22px" class="radar-card">
+          <h3>flow metrics</h3>
+          <div class="metrics">
+            <div class="metric"><pre class="digits" data-value="523"></pre><div class="mlabel">contributions</div><div class="sub">since Nov 2023</div></div>
+            <div class="metric"><pre class="digits" data-value="422"></pre><div class="mlabel">commits</div></div>
+            <div class="metric"><pre class="digits" data-value="51"></pre><div class="mlabel">pull reqs</div></div>
+            <div class="metric"><pre class="digits" data-value="18"></pre><div class="mlabel">issues</div></div>
+            <div class="metric hot"><pre class="digits" data-value="2"></pre><div class="mlabel">current streak</div><div class="sub">days</div></div>
+            <div class="metric"><pre class="digits" data-value="9"></pre><div class="mlabel">longest streak</div><div class="sub">days</div></div>
+          </div>
+        </div>
+
+        <hr class="rule">
+
+        <!-- 5. socials -->
+        <div class="cmd"><span class="p">alex@dev</span> <span class="d">~</span> % <span class="b">ssh</span> connect --socials</div>
+        <div class="c" style="font-size:11.5px">resolving alexbyxd <span class="ok">[ok]</span> · handshake <span class="ok">[ok]</span> · channels <span class="ok">[4 open]</span></div>
+        <nav class="hosts" aria-label="Redes sociales">
+          <a href="https://www.linkedin.com/in/alex-baltazar-castellon/"><span class="arrow">→</span><span class="svc">linkedin</span><span class="path">/in/alex-baltazar-castellon</span><span class="lat">connected</span></a>
+          <a href="https://www.instagram.com/alexby_xdxd/"><span class="arrow">→</span><span class="svc">instagram</span><span class="path">@alexby_xdxd</span><span class="lat">connected</span></a>
+          <a href="https://www.facebook.com/alex.baltazar.54"><span class="arrow">→</span><span class="svc">facebook</span><span class="path">/alex.baltazar.54</span><span class="lat">connected</span></a>
+          <a href="https://github.com/Alexbyxd"><span class="arrow">→</span><span class="svc">github</span><span class="path">@Alexbyxd</span><span class="lat">connected</span></a>
+        </nav>
+        <div class="views">profile views <b>100</b></div>
+        <div class="end">
+          <span>Hecho con ⚡ y mucho café desde Bolivia 🇧🇴</span>
+          <a href="https://github.com/Alexbyxd">@alexbyxd</a>
+        </div>
+        <div style="margin-top:14px"><span class="p">alex@dev</span> <span class="d">~</span> % <i class="cursor" aria-hidden="true"></i></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- block-letter wordmark (5×5 glyphs) ---------- */
+  const FONT = {
+    'A':[' ███ ','█   █','█████','█   █','█   █'],
+    'L':['█    ','█    ','█    ','█    ','█████'],
+    'E':['█████','█    ','████ ','█    ','█████'],
+    'X':['█   █',' █ █ ','  █  ',' █ █ ','█   █'],
+    'B':['████ ','█   █','████ ','█   █','████ '],
+    '.':['     ','     ','     ','     ','  ██ '],
+    ' ':['   ','   ','   ','   ','   ']
+  };
+  function blockText(txt){
+    const rows = ['','','','',''];
+    const letters = txt.split('');
+    letters.forEach(function(ch, i){
+      const g = FONT[ch] || FONT[' '];
+      for(let r=0;r<5;r++){
+        rows[r] += g[r] + (i < letters.length-1 ? ' ' : '');
+      }
+    });
+    return rows.join('\n');
+  }
+  const wordEl = document.getElementById('wordmark');
+  wordEl.textContent = blockText('ALEX B.');
+
+  /* shimmer: random glyphs flicker toward '#0a84ff' briefly */
+  if(!reduce){
+    const base = wordEl.textContent.split('');
+    const idxs = [];
+    base.forEach(function(ch,i){ if(ch !== ' ' && ch !== '\n') idxs.push(i); });
+    setInterval(function(){
+      const chars = base.slice();
+      for(let k=0;k<10;k++){
+        const i = idxs[Math.floor(Math.random()*idxs.length)];
+        const r = Math.random();
+        chars[i] = r < .25 ? '░' : (r < .45 ? '▒' : '█');
+      }
+      wordEl.textContent = chars.join('');
+      setTimeout(function(){ wordEl.textContent = base.join(''); }, 140);
+    }, 420);
+  }
+
+  /* ---------- stagger reveals only when motion is allowed ---------- */
+  if(!reduce){
+    document.getElementById('bootlog').classList.add('anim');
+    document.getElementById('yaml').classList.add('anim');
+  }
+
+  /* ---------- language bars ---------- */
+  const LANGS = [
+    ['JavaScript', 79.37], ['TypeScript', 6.01], ['CSS', 5.54], ['Dart', 4.18],
+    ['Python', 2.07], ['Blade', 1.29], ['PHP', 1.13], ['HTML', 0.42]
+  ];
+  const barsEl = document.getElementById('bars');
+  const WIDTH = 34;
+  LANGS.forEach(function(item){
+    const name = item[0], pct = item[1];
+    const filled = Math.max(1, Math.round(pct/100 * WIDTH));
+    const row = document.createElement('div');
+    row.className = 'row';
+    const barfill = document.createElement('span');
+    barfill.className = 'barfill';
+    barfill.textContent = '█'.repeat(filled);
+    const rest = document.createElement('span');
+    rest.textContent = '░'.repeat(WIDTH - filled);
+    barfill.appendChild(rest);
+    const lbl = document.createElement('span');
+    lbl.className = 'lbl';
+    lbl.textContent = name;
+    const p = document.createElement('span');
+    p.className = 'pct';
+    p.textContent = pct.toFixed(2) + '%';
+    row.appendChild(barfill); row.appendChild(lbl); row.appendChild(p);
+    barsEl.appendChild(row);
+  });
+
+  /* ---------- block-digit metrics ---------- */
+  const DIGITS = {
+    '0':['████','█  █','█  █','█  █','████'],
+    '1':['  █ ',' ██ ','  █ ','  █ ','████'],
+    '2':['████','   █','████','█   ','████'],
+    '3':['████','   █','████','   █','████'],
+    '4':['█  █','█  █','████','   █','   █'],
+    '5':['████','█   ','████','   █','████'],
+    '6':['████','█   ','████','█  █','████'],
+    '7':['████','   █','  █ ',' █  ',' █  '],
+    '8':['████','█  █','████','█  █','████'],
+    '9':['████','█  █','████','   █','████']
+  };
+  document.querySelectorAll('.digits').forEach(function(el){
+    const val = el.getAttribute('data-value') || '';
+    const rows = ['','','','',''];
+    val.split('').forEach(function(d, i){
+      const g = DIGITS[d] || DIGITS['0'];
+      for(let r=0;r<5;r++) rows[r] += g[r] + (i < val.length-1 ? ' ' : '');
+    });
+    el.textContent = rows.join('\n');
+  });
+
+  /* ---------- ASCII radar ---------- */
+  function makeRadar(el, values, cols, rows){
+    const max = Math.max.apply(null, values);
+    const n = values.length;
+    const cx = (cols-1)/2, cy = (rows-1)/2;
+    const aspect = 2.05;
+    function radiusAt(angle){
+      let a = (angle + Math.PI/2) % (Math.PI*2);
+      if(a < 0) a += Math.PI*2;
+      const step = (Math.PI*2)/n;
+      const i0 = Math.floor(a/step) % n;
+      const i1 = (i0+1) % n;
+      const frac = (a - i0*step)/step;
+      const v0 = values[i0]/max, v1 = values[i1]/max;
+      return v0 + (v1 - v0)*frac;
+    }
+    let sweep = 0;
+    function frame(){
+      const out = [];
+      for(let r=0;r<rows;r++){
+        let line = '';
+        for(let c=0;c<cols;c++){
+          const dx = (c - cx)/cx, dy = (r - cy)/cy*aspect;
+          const d = Math.hypot(dx, dy);
+          const ang = Math.atan2(dy, dx);
+          let ch = ' ';
+          if(d <= 1.02){
+            const R = radiusAt(ang);
+            for(const ring of [1.0, .66, .33]){
+              if(Math.abs(d - ring) < .035) ch = '·';
+            }
+            if(d < R){
+              const level = 1 - d/R;
+              if(level > .78) ch = '@';
+              else if(level > .58) ch = '#';
+              else if(level > .38) ch = '+';
+              else if(level > .18) ch = '-';
+              else ch = '.';
+            } else if(Math.abs(d - R) < .07){
+              ch = '█';
+            }
+            const diff = Math.abs(((ang - sweep + Math.PI*3) % (Math.PI*2)) - Math.PI);
+            if(diff > 0 && diff < .35 && d < 1.0){
+              ch = (ch === ' ' || ch === '·') ? ':' : '*';
+            }
+          }
+          line += ch;
+        }
+        out.push(line);
+      }
+      el.textContent = out.join('\n');
+    }
+    frame();
+    return function(){ sweep += .38; frame(); };
+  }
+  const r1 = makeRadar(document.getElementById('radar-skills'), [88,92,85,78,55,80], 28, 14);
+  const r2 = makeRadar(document.getElementById('radar-langs'), [100,27.5,22.9,16.1,11.9,3.2,3.2], 28, 14);
+  if(!reduce){
+    let last = 0;
+    function loop(t){
+      requestAnimationFrame(loop);
+      if(document.hidden || t - last < 150) return;
+      last = t; r1(); r2();
+    }
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>

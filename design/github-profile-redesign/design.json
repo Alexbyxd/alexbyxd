@@ -1,0 +1,27 @@
+{
+  "title": "Rediseño del perfil de GitHub — @Alexbyxd",
+  "brief": "Mockups del README de perfil GitHub de Alexbyxd con estética terminal total, bloque de señales fusionado (radares + métricas + mezcla de lenguajes), solo tema dark y ASCII animado en todos los componentes.",
+  "artboards": [
+    {
+      "file": "01-tiling-workspace.html",
+      "title": "Tmux tiling workspace",
+      "tradeoff": "Un solo workspace persistente con paneles tmux etiquetados. Máxima densidad y sensación de sesión real; el ojo salta entre paneles y exige pantalla ancha.",
+      "width": 1040,
+      "height": 2300
+    },
+    {
+      "file": "02-zsh-transcript.html",
+      "title": "Zsh session transcript",
+      "tradeoff": "Una sola ventana y una sola columna en orden cronológico como transcripción real de sesión. Lectura lineal clarísima y amigable en ancho; más largo en scroll que un layout en grilla.",
+      "width": 1040,
+      "height": 2600
+    },
+    {
+      "file": "03-ascii-lab.html",
+      "title": "ASCII particle lab",
+      "tradeoff": "Cada bloque es un escenario centrado con ASCII animado como protagonista y chrome mínimo (sin ventanas). El más llamativo y firma visual; menos denso que el workspace y más scroll por bloque.",
+      "width": 1040,
+      "height": 2600
+    }
+  ]
+}
